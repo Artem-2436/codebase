@@ -38,9 +38,32 @@ input[type=range]{width:100%;accent-color:var(--em)}
 .bad{border-color:var(--red)}
 .bad .out{color:var(--red)}
 [hidden]{display:none!important}
+.tabs{flex-wrap:wrap}
+.tabs button{font-size:14px;padding:9px 8px;line-height:1.25}
+button:disabled{opacity:.45;cursor:not-allowed}
+button:disabled:hover{border-color:var(--line);box-shadow:none}
+label b{color:var(--em)}
+.drop{border:1px dashed rgba(120,160,220,.35);border-radius:14px;padding:18px 12px;text-align:center;color:var(--mut);cursor:pointer;background:rgba(3,6,14,.45);transition:.2s}
+.drop:hover,.drop.over{border-color:var(--tq);color:var(--tx);box-shadow:0 0 14px rgba(34,211,238,.18)}
+.drop b{display:block;color:var(--em);font-size:14px;margin-bottom:4px}
+.pv{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-start;margin-top:10px}
+.pvSide{min-width:0;flex:1 1 180px}
+.frame{display:inline-flex;align-items:center;justify-content:center;min-width:64px;min-height:64px;max-width:100%;padding:8px;border:1px solid var(--line);border-radius:12px;background:repeating-conic-gradient(rgba(120,160,220,.08) 0 25%,transparent 0 50%) 0 0/16px 16px}
+.frame img{display:block;max-width:160px;max-height:160px;border-radius:8px}
+.frame.big img{max-width:min(100%,420px);max-height:320px}
+.status{margin-top:10px;font:13px/1.45 var(--mono);border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:rgba(3,6,14,.55);color:var(--mut);overflow-wrap:anywhere}
+.status.ok{border-color:var(--em);color:var(--tx)}
+.status.warn{border-color:#f5c84c;color:#ffe08a}
+details.card>summary{cursor:pointer;list-style:none;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;font-weight:600;font-size:14px;color:var(--em)}
+details.card>summary::-webkit-details-marker{display:none}
+details.card>summary small{color:var(--mut);font-weight:400;font:12px var(--mono)}
+details.card>summary::after{content:"▾";color:var(--mut);transition:.2s}
+details.card[open]>summary::after{transform:rotate(180deg)}
+details.card[open]>summary{margin-bottom:10px}
+details.card>summary:focus-visible{outline:2px solid var(--tq);outline-offset:2px;border-radius:6px}
 #toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,120px);opacity:0;background:#0d1a2b;border:1px solid var(--em);border-radius:12px;padding:10px 18px;transition:.3s;pointer-events:none;width:max-content;max-width:90vw}
 #toast.show{transform:translate(-50%,0);opacity:1}
-@media(max-width:560px){body{padding:10px}.tabs button{font-size:13px;padding:8px}}
+@media(max-width:560px){body{padding:10px}.tabs{flex-wrap:wrap}.tabs button{font-size:12px;padding:8px 6px;flex:1 1 44%}.tabs button[data-v="t3"]{flex:1 1 100%}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -51,6 +74,7 @@ input[type=range]{width:100%;accent-color:var(--em)}
 <nav class="tabs" id="tabs">
   <button class="on" data-v="t1">1. Системы счисления</button>
   <button data-v="t2">2. Невидимая стеганография в тексте</button>
+  <button data-v="t3">3. Картинки в Base64 и Скрытие фото в тексте</button>
 </nav>
 
 <section id="t1">
@@ -115,6 +139,80 @@ input[type=range]{width:100%;accent-color:var(--em)}
       <div class="out" id="found"></div><div class="meta" id="foundMeta"></div>
     </div>
   </div>
+</section>
+
+<section id="t3" hidden>
+  <div class="card">
+    <div class="head"><b>А · Спрятать картинку в тексте</b></div>
+    <div class="drop" id="imgDrop" tabindex="0" role="button" aria-label="Загрузить изображение">
+      <b>Перетащите картинку сюда или нажмите для выбора</b>
+      PNG, JPG, WebP · или вставьте из буфера (Ctrl + V)
+      <input type="file" id="imgFile" accept="image/png,image/jpeg,image/webp" hidden>
+    </div>
+    <div class="grid" style="margin-top:10px;gap:12px">
+      <div>
+        <label for="imgSize">Размер миниатюры: <b id="imgSizeVal">48×48 px</b></label>
+        <input type="range" id="imgSize" min="24" max="128" step="8" value="48">
+      </div>
+      <div>
+        <label for="imgQ">Качество сжатия: <b id="imgQVal">60%</b></label>
+        <input type="range" id="imgQ" min="10" max="85" step="5" value="60">
+      </div>
+    </div>
+    <div class="pv" id="imgPvWrap" hidden>
+      <div class="frame"><img id="imgPv" alt="Превью сжатой картинки"></div>
+      <div class="meta" id="imgPvMeta" style="flex:1 1 180px"></div>
+    </div>
+    <label for="imgCover">Текст-обложка</label>
+    <input type="text" id="imgCover" value="Смотри, что нашёл 👀">
+    <div class="status" id="imgStatus">Загрузите картинку, чтобы спрятать её в тексте</div>
+  </div>
+  <div class="card secret" id="imgResBox" hidden>
+    <div class="head"><b>Текст со спрятанной картинкой</b></div>
+    <div class="out" id="imgOut"></div>
+    <div class="meta" id="imgMeta"></div>
+    <div class="row"><button class="primary" id="imgCopy" disabled>Скопировать текст со спрятанной картинкой</button></div>
+  </div>
+
+  <div class="card">
+    <div class="head"><b>Б · Извлечь картинку из текста или Base64</b></div>
+    <label for="imgIn">Сообщение из чата, строка Base64 или data:image/...</label>
+    <textarea id="imgIn" placeholder="Вставьте сообщение с невидимыми символами или Base64 картинки"></textarea>
+    <div class="meta">Распознавание автоматическое</div>
+  </div>
+  <div class="card" id="imgFoundBox" hidden>
+    <div class="head"><b id="imgFoundTitle">Результат</b></div>
+    <div class="out" id="imgFoundMsg" hidden></div>
+    <div class="meta" id="imgFoundNote" hidden></div>
+    <div class="pv" id="imgFoundPv" hidden>
+      <div class="frame big"><img id="imgFoundImg" alt="Восстановленное изображение"></div>
+      <div class="pvSide">
+        <div class="meta" id="imgFoundMeta"></div>
+        <div class="row"><button class="primary" id="imgDownload" disabled>Скачать восстановленное изображение (.png)</button></div>
+      </div>
+    </div>
+  </div>
+
+  <details class="card" id="convBox">
+    <summary>В · Прямой конвертер «Картинка ↔ Base64» <small>в исходном качестве, без сжатия</small></summary>
+    <div class="grid">
+      <div>
+        <div class="head"><b>Картинка → Base64</b></div>
+        <div class="row" style="margin-top:0"><button id="convPick">Выбрать картинку</button><input type="file" id="convFile" accept="image/*" hidden></div>
+        <div class="meta" id="convEncMeta"></div>
+        <div class="out" id="convEncOut" style="margin-top:8px"></div>
+        <div class="row"><button data-copy="convEncOut">Копировать Base64</button></div>
+      </div>
+      <div>
+        <div class="head"><b>Base64 → Картинка</b></div>
+        <label for="convIn">Строка Base64 или data:image/...</label>
+        <textarea id="convIn" placeholder="data:image/png;base64,... или просто Base64"></textarea>
+        <div class="meta" id="convDecMeta"></div>
+        <div class="frame big" id="convDecFrame" style="margin-top:8px" hidden><img id="convDecImg" alt="Превью из Base64"></div>
+        <div class="row"><button id="convDownload" hidden>Скачать</button></div>
+      </div>
+    </div>
+  </details>
 </section>
 </div>
 <div id="toast" role="status"></div>
@@ -269,17 +367,24 @@ function toast(msg) {
   const t = $('toast'); t.textContent = msg; t.classList.add('show');
   clearTimeout(timer); timer = setTimeout(() => t.classList.remove('show'), 1800);
 }
-async function copy(text) {
+async function copy(text, okMsg) {
   if (!text) return toast('Копировать пока нечего');
-  try { await navigator.clipboard.writeText(text); }
-  catch {
+  let ok = false;
+  try {
+    ok = await Promise.race([
+      navigator.clipboard.writeText(text).then(() => true),
+      new Promise(r => setTimeout(() => r(false), 700))
+    ]);
+  } catch { ok = false; }
+  if (!ok) {
+    // запасной путь: если API буфера не ответил или недоступен
     const a = document.createElement('textarea');
     a.value = text; a.setAttribute('readonly', ''); a.style.cssText = 'position:fixed;opacity:0';
     document.body.appendChild(a); a.select(); a.setSelectionRange(0, text.length);
-    const ok = document.execCommand('copy'); a.remove();
+    ok = document.execCommand('copy'); a.remove();
     if (!ok) return toast('Не удалось скопировать');
   }
-  toast('Скопировано в буфер!');
+  toast(okMsg || 'Скопировано в буфер!');
 }
 
 const FORMATS = [
@@ -354,6 +459,15 @@ function renderExtract() {
   $('foundTitle').textContent = 'Результат';
   $('foundBox').className = 'card';
   if (!text) return;
+  if (typeof extractImageFromText === 'function') {
+    const im = extractImageFromText(text);
+    if (im.status === 'ok' || im.status === 'corrupt') {
+      $('foundTitle').textContent = '🖼 В тексте спрятана картинка';
+      $('found').textContent = 'Это изображение, а не текстовое послание. Откройте вкладку 3 «Картинки в Base64 и Скрытие фото в тексте» и вставьте сообщение в поле «Б · Извлечь картинку из текста или Base64».';
+      $('foundMeta').textContent = `Невидимых символов: ${im.count || 0}`;
+      return;
+    }
+  }
   const r = extractSecret(text, $('pin2').value);
   if (r.status === 'ok') {
     $('foundBox').className = 'card secret';
@@ -402,6 +516,421 @@ $('demo').onclick = () => {
   renderExtract();
 };
 renderEncode(); renderHide();
+</script>
+
+<script>
+/* ---- Картинки: упаковка в невидимые символы и конвертер Base64 ---- */
+const IMG_MAGIC = [0x58, 0x49, 0x4D, 0x47]; // "XIMG"
+const IMG_MIMES = ['image/webp', 'image/jpeg', 'image/png'];
+const IMG_LIMIT = 4000;
+const mimeLabel = m => ({'image/webp':'WebP','image/jpeg':'JPEG','image/png':'PNG','image/gif':'GIF'}[m] || m || 'изображение');
+const extOf = m => ({'image/png':'png','image/jpeg':'jpg','image/webp':'webp','image/gif':'gif'}[m] || 'img');
+
+function buildImageBlock(bytes) {
+  const mi = IMG_MIMES.indexOf(imgState.mime);
+  if (mi < 0) throw Error('Формат не поддерживается для упаковки');
+  const head = new Uint8Array(10);
+  head.set(IMG_MAGIC, 0);
+  head[4] = 1; head[5] = mi;
+  head[6] = (bytes.length >>> 24) & 255; head[7] = (bytes.length >>> 16) & 255;
+  head[8] = (bytes.length >>> 8) & 255; head[9] = bytes.length & 255;
+  const body = new Uint8Array(10 + bytes.length);
+  body.set(head, 0); body.set(bytes, 10);
+  const sum = checksum(body);
+  const full = new Uint8Array(body.length + 2);
+  full.set(body, 0); full[full.length - 2] = sum[0]; full[full.length - 1] = sum[1];
+  let bits = '';
+  for (const x of full) bits += x.toString(2).padStart(8, '0');
+  return { block: START + bits.replace(/0/g, Z0).replace(/1/g, Z1) + END, size: full.length };
+}
+function embedBlock(cover, block) {
+  const clean = cover.replace(BLOCK, '');
+  const m = clean.match(/^\s*\S+/);
+  const at = m ? m[0].length : clean.length;
+  return clean.slice(0, at) + block + clean.slice(at);
+}
+function extractImageFromText(text) {
+  const m = text.match(/\u200D([\u200B\u200C]+)\uFEFF/) || text.match(/([\u200B\u200C]{24,})/);
+  if (!m) return { status: 'none' };
+  const seq = m[1];
+  if (seq.length % 8 || seq.length < 24) return { status: 'notImage' };
+  const raw = new Uint8Array(seq.length / 8);
+  for (let i = 0; i < raw.length; i++)
+    raw[i] = parseInt(seq.slice(i * 8, i * 8 + 8).replaceAll(Z0, '0').replaceAll(Z1, '1'), 2);
+  const isSig = raw.length >= 12 && raw[0] === IMG_MAGIC[0] && raw[1] === IMG_MAGIC[1] && raw[2] === IMG_MAGIC[2] && raw[3] === IMG_MAGIC[3];
+  if (!isSig) return { status: 'notImage' };
+  const mime = IMG_MIMES[raw[5]];
+  const len = ((raw[6] << 24) | (raw[7] << 16) | (raw[8] << 8) | raw[9]) >>> 0;
+  if (raw[4] !== 1 || !mime || len + 12 !== raw.length) return { status: 'corrupt', count: m[0].length };
+  const sum = checksum(raw.slice(0, 10 + len));
+  if (sum[0] !== raw[raw.length - 2] || sum[1] !== raw[raw.length - 1]) return { status: 'corrupt', count: m[0].length };
+  return { status: 'ok', bytes: raw.slice(10, 10 + len), mime, count: m[0].length };
+}
+function sniffMime(b) {
+  if (b.length >= 8 && b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4E && b[3] === 0x47) return 'image/png';
+  if (b.length >= 3 && b[0] === 0xFF && b[1] === 0xD8 && b[2] === 0xFF) return 'image/jpeg';
+  if (b.length >= 12 && b[0] === 0x52 && b[1] === 0x49 && b[2] === 0x46 && b[3] === 0x46 && b[8] === 0x57 && b[9] === 0x45 && b[10] === 0x42 && b[11] === 0x50) return 'image/webp';
+  if (b.length >= 6 && b[0] === 0x47 && b[1] === 0x49 && b[2] === 0x46 && b[3] === 0x38) return 'image/gif';
+  return '';
+}
+function parseImageBase64(raw) {
+  let s = String(raw).trim(), declared = '';
+  if (!s) return { status: 'bad' };
+  const dm = s.match(/^data:([^;,]+)?(?:;[^,]*)?;base64,([\s\S]+)$/i);
+  if (dm) { declared = (dm[1] || '').toLowerCase(); s = dm[2]; }
+  else if (/^data:/i.test(s)) return { status: 'bad' };
+  s = s.replace(/\s+/g, '');
+  if (!s || !/^[A-Za-z0-9+/_-]+=*$/.test(s) || s.length % 4 === 1) return { status: 'bad' };
+  let bytes;
+  try { bytes = b64dec(s); } catch { return { status: 'bad' }; }
+  if (!bytes.length) return { status: 'bad' };
+  let mime = sniffMime(bytes);
+  if (!mime && declared.startsWith('image/')) mime = declared;
+  if (!mime) return { status: 'notimage' };
+  return { status: 'ok', bytes, mime };
+}
+function saveBlob(blob, name) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 30000);
+}
+async function downloadPng(bytes, mime, name) {
+  let url = '';
+  try {
+    url = URL.createObjectURL(new Blob([bytes], { type: mime }));
+    const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = url; });
+    const c = document.createElement('canvas');
+    c.width = img.naturalWidth; c.height = img.naturalHeight;
+    c.getContext('2d').drawImage(img, 0, 0);
+    const png = await new Promise(r => c.toBlob(r, 'image/png'));
+    if (!png) throw Error('no png');
+    saveBlob(png, name);
+  } catch {
+    saveBlob(new Blob([bytes], { type: mime }), name.replace(/\.png$/i, '.' + extOf(mime)));
+  } finally { if (url) URL.revokeObjectURL(url); }
+  toast('Картинка сохранена');
+}
+
+/* ---- Блок А: упаковка ---- */
+const imgState = { src: null, origW: 0, origH: 0, bytes: null, mime: '', srcUrl: '', url: '', text: '', gen: 0 };
+$('imgDrop').onclick = () => $('imgFile').click();
+$('imgDrop').onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('imgFile').click(); } };
+$('imgFile').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) loadImageFile(f); };
+['dragenter', 'dragover'].forEach(ev => $('imgDrop').addEventListener(ev, e => { e.preventDefault(); $('imgDrop').classList.add('over'); }));
+['dragleave', 'dragend'].forEach(ev => $('imgDrop').addEventListener(ev, () => $('imgDrop').classList.remove('over')));
+$('imgDrop').addEventListener('drop', e => {
+  e.preventDefault(); $('imgDrop').classList.remove('over');
+  const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+  if (f) loadImageFile(f);
+});
+document.addEventListener('paste', e => {
+  if ($('t3').hidden) return;
+  const items = e.clipboardData && e.clipboardData.items;
+  if (!items) return;
+  for (const it of items) {
+    if (it.type && it.type.startsWith('image/')) {
+      const f = it.getAsFile();
+      if (f) { e.preventDefault(); loadImageFile(f); toast('Картинка вставлена из буфера'); }
+      return;
+    }
+  }
+});
+function loadImageFile(file) {
+  if (!file || !/^image\//.test(file.type || '')) return toast('Нужен PNG, JPG или WebP');
+  const url = URL.createObjectURL(file);
+  const im = new Image();
+  im.onload = () => {
+    if (imgState.srcUrl) URL.revokeObjectURL(imgState.srcUrl);
+    imgState.srcUrl = url; imgState.src = im;
+    imgState.origW = im.naturalWidth; imgState.origH = im.naturalHeight;
+    compressImg();
+  };
+  im.onerror = () => { URL.revokeObjectURL(url); toast('Не удалось прочитать изображение'); };
+  im.src = url;
+}
+function updateImgLabels() {
+  const sz = $('imgSize').value;
+  $('imgSizeVal').textContent = `${sz}×${sz} px`;
+  $('imgQVal').textContent = `${$('imgQ').value}%`;
+}
+// Убираем служебные чанки (ICC-профиль, EXIF, XMP): они не нужны для показа и занимают сотни байт
+function shrinkWebp(bytes) {
+  const four = (o, s) => bytes[o] === s.charCodeAt(0) && bytes[o+1] === s.charCodeAt(1) && bytes[o+2] === s.charCodeAt(2) && bytes[o+3] === s.charCodeAt(3);
+  if (bytes.length < 20 || !four(0, 'RIFF') || !four(8, 'WEBP')) return bytes;
+  const dv = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  const keep = ['VP8 ', 'VP8L', 'ALPH', 'ANIM', 'ANMF'];
+  const parts = []; let p = 12, outSize = 0, dropped = false;
+  while (p + 8 <= bytes.length) {
+    const id = String.fromCharCode(bytes[p], bytes[p+1], bytes[p+2], bytes[p+3]);
+    const sz = dv.getUint32(p + 4, true);
+    const total = 8 + sz + (sz & 1);
+    if (p + total > bytes.length) return bytes;
+    if (keep.includes(id)) { parts.push(bytes.slice(p, p + total)); outSize += total; }
+    else if (id === 'VP8X') {
+      const c = bytes.slice(p, p + total);
+      c[8] &= ~0x2C; // сброс флагов ICC, EXIF, XMP
+      parts.push(c); outSize += total;
+    } else dropped = true;
+    p += total;
+  }
+  if (!dropped || !parts.length) return bytes;
+  const out = new Uint8Array(12 + outSize);
+  out.set(bytes.slice(0, 12), 0);
+  new DataView(out.buffer).setUint32(4, outSize + 4, true);
+  let o = 12;
+  for (const part of parts) { out.set(part, o); o += part.length; }
+  return out;
+}
+function shrinkJpeg(bytes) {
+  if (bytes.length < 4 || bytes[0] !== 0xFF || bytes[1] !== 0xD8) return bytes;
+  const parts = [bytes.slice(0, 2)];
+  let p = 2, dropped = false;
+  while (p + 4 <= bytes.length) {
+    if (bytes[p] !== 0xFF) return bytes;
+    let m = p + 1;
+    while (m < bytes.length && bytes[m] === 0xFF) m++;
+    if (m >= bytes.length) return bytes;
+    const marker = bytes[m];
+    if (marker === 0xD9 || marker === 0xDA) { parts.push(bytes.slice(p)); p = bytes.length; break; }
+    if (marker === 0x01 || (marker >= 0xD0 && marker <= 0xD7)) { parts.push(bytes.slice(p, m + 1)); p = m + 1; continue; }
+    if (m + 2 >= bytes.length) return bytes;
+    const len = (bytes[m + 1] << 8) | bytes[m + 2];
+    if (len < 2 || m + 1 + len > bytes.length) return bytes;
+    const end = m + 1 + len;
+    const drop = (marker >= 0xE1 && marker <= 0xEF) || marker === 0xFE;
+    if (drop) dropped = true; else parts.push(bytes.slice(p, end));
+    p = end;
+  }
+  if (!dropped || p < bytes.length) return bytes;
+  let size = 0;
+  for (const part of parts) size += part.length;
+  const out = new Uint8Array(size);
+  let o = 0;
+  for (const part of parts) { out.set(part, o); o += part.length; }
+  return out;
+}
+let imgTimer = 0;
+function scheduleCompress() { updateImgLabels(); clearTimeout(imgTimer); imgTimer = setTimeout(compressImg, 60); }
+async function compressImg() {
+  updateImgLabels();
+  if (!imgState.src) return;
+  const gen = ++imgState.gen;
+  const size = +$('imgSize').value, q = +$('imgQ').value / 100;
+  const k = Math.min(1, size / Math.max(imgState.origW, imgState.origH));
+  const w = Math.max(1, Math.round(imgState.origW * k)), h = Math.max(1, Math.round(imgState.origH * k));
+  const draw = bg => {
+    const c = document.createElement('canvas'); c.width = w; c.height = h;
+    const ctx = c.getContext('2d');
+    if (bg) { ctx.fillStyle = bg; ctx.fillRect(0, 0, w, h); }
+    ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(imgState.src, 0, 0, w, h);
+    return c;
+  };
+  let blob = await new Promise(r => draw().toBlob(r, 'image/webp', q));
+  let mime = 'image/webp';
+  if (!blob || blob.type !== 'image/webp') {
+    blob = await new Promise(r => draw('#ffffff').toBlob(r, 'image/jpeg', q));
+    mime = 'image/jpeg';
+  }
+  if (gen !== imgState.gen) return;
+  if (!blob) return setImgStatus('warn', '🟡 Не удалось сжать изображение в этом браузере');
+  const rawBytes = new Uint8Array(await blob.arrayBuffer());
+  const bytes = mime === 'image/webp' ? shrinkWebp(rawBytes) : shrinkJpeg(rawBytes);
+  if (gen !== imgState.gen) return;
+  imgState.bytes = bytes; imgState.mime = mime;
+  if (imgState.url) URL.revokeObjectURL(imgState.url);
+  imgState.url = URL.createObjectURL(new Blob([bytes], { type: mime }));
+  $('imgPv').src = imgState.url;
+  $('imgPvWrap').hidden = false;
+  $('imgPvMeta').textContent = `Сжато: ${w}×${h} px · ${mimeLabel(mime)} · ${count(bytes.length,'байт','байта','байт')} · исходник ${imgState.origW}×${imgState.origH} px`;
+  renderImageStego();
+}
+function setImgStatus(cls, msg) {
+  const s = $('imgStatus');
+  s.className = 'status' + (cls ? ' ' + cls : '');
+  s.textContent = msg;
+}
+function renderImageStego() {
+  const box = $('imgResBox');
+  if (!imgState.bytes) {
+    imgState.text = ''; box.hidden = true; $('imgCopy').disabled = true;
+    $('imgOut').textContent = ''; $('imgMeta').textContent = '';
+    return;
+  }
+  try {
+    const packed = buildImageBlock(imgState.bytes);
+    const text = embedBlock($('imgCover').value, packed.block);
+    const total = [...text].length, hiddenCount = packed.block.length;
+    const fits = total < IMG_LIMIT;
+    imgState.text = text;
+    $('imgOut').textContent = text;
+    $('imgMeta').textContent = `Невидимых символов: ${hiddenCount} · длина сообщения: ${total} · формат: ${mimeLabel(imgState.mime)}`;
+    box.hidden = false; box.className = 'card secret';
+    $('imgCopy').disabled = false;
+    setImgStatus(fits ? 'ok' : 'warn', fits
+      ? `🟢 Поместится в одно сообщение мессенджера · невидимых символов: ${hiddenCount} · всего символов: ${total}`
+      : `🟡 Слишком длинно для чата — уменьшите размер или качество · невидимых символов: ${hiddenCount} · всего символов: ${total}`);
+  } catch (e) {
+    imgState.text = ''; box.hidden = true; $('imgCopy').disabled = true;
+    setImgStatus('warn', '🟡 ' + e.message);
+  }
+}
+$('imgSize').addEventListener('input', scheduleCompress);
+$('imgQ').addEventListener('input', scheduleCompress);
+$('imgCover').addEventListener('input', renderImageStego);
+$('imgCopy').onclick = () => copy(imgState.text, 'Текст со спрятанной картинкой скопирован!');
+
+/* ---- Блок Б: извлечение ---- */
+let imgInTimer = 0, foundGen = 0, foundBytes = null, foundMime = '', foundUrl = '';
+function showFoundMsg(msg) {
+  $('imgFoundMsg').hidden = false; $('imgFoundMsg').className = 'out';
+  $('imgFoundMsg').textContent = msg;
+}
+async function showFoundImage(bytes, mime, prefix) {
+  const gen = ++foundGen;
+  const box = $('imgFoundBox');
+  let url = '';
+  try {
+    url = URL.createObjectURL(new Blob([bytes], { type: mime }));
+    const im = new Image();
+    await new Promise((res, rej) => { im.onload = res; im.onerror = rej; im.src = url; });
+    if (gen !== foundGen) { URL.revokeObjectURL(url); return; }
+    if (foundUrl) URL.revokeObjectURL(foundUrl);
+    foundUrl = url; foundBytes = bytes; foundMime = mime;
+    $('imgFoundImg').src = url;
+    $('imgFoundPv').hidden = false;
+    $('imgFoundMeta').textContent = `${prefix}Разрешение: ${im.naturalWidth}×${im.naturalHeight} px · ${count(bytes.length,'байт','байта','байт')} · ${mimeLabel(mime)}`;
+    $('imgDownload').disabled = false;
+  } catch {
+    if (url) URL.revokeObjectURL(url);
+    if (gen === foundGen) {
+      box.className = 'card bad';
+      $('imgFoundTitle').textContent = 'Результат';
+      showFoundMsg('Данные похожи на картинку, но браузер не смог её декодировать.');
+    }
+  }
+}
+function renderImgExtract() {
+  const text = $('imgIn').value;
+  ++foundGen;
+  if (foundUrl) { URL.revokeObjectURL(foundUrl); foundUrl = ''; }
+  foundBytes = null; foundMime = '';
+  const box = $('imgFoundBox');
+  if (!text.trim()) { box.hidden = true; return; }
+  box.hidden = false; box.className = 'card';
+  $('imgFoundTitle').textContent = 'Результат';
+  $('imgFoundMsg').hidden = true; $('imgFoundNote').hidden = true;
+  $('imgFoundPv').hidden = true; $('imgDownload').disabled = true;
+  $('imgFoundImg').removeAttribute('src');
+  const im = extractImageFromText(text);
+  if (im.status === 'ok') {
+    box.className = 'card secret';
+    $('imgFoundTitle').textContent = '🖼 Восстановленная картинка';
+    showFoundImage(im.bytes, im.mime, `Невидимых символов: ${im.count} · `);
+    return;
+  }
+  if (im.status === 'corrupt') {
+    box.className = 'card bad';
+    showFoundMsg('Найдена сигнатура XIMG, но картинка повреждена: сообщение обрезано или изменено.');
+    return;
+  }
+  if (im.status === 'notImage') {
+    const r = extractSecret(text, '');
+    if (r.status === 'ok') {
+      box.className = 'card secret';
+      $('imgFoundTitle').textContent = '💬 Это текстовое послание, а не картинка';
+      showFoundMsg(r.secret);
+      $('imgFoundNote').hidden = false; $('imgFoundNote').textContent = `Невидимых символов: ${r.count} · для PIN-защиты используйте вкладку 2`;
+      return;
+    }
+    if (r.status === 'pin' || r.status === 'broken') {
+      showFoundMsg(r.status === 'pin'
+        ? 'В тексте спрятано текстовое сообщение, но оно защищено PIN-ключом. Откройте вкладку 2 «Невидимая стеганография в тексте» и введите PIN.'
+        : 'В тексте есть невидимые символы, но это не картинка: сообщение повреждено или создано другой программой.');
+      return;
+    }
+  }
+  const p = parseImageBase64(text);
+  if (p.status === 'ok') {
+    box.className = 'card secret';
+    $('imgFoundTitle').textContent = '🖼 Картинка из Base64';
+    showFoundImage(p.bytes, p.mime, '');
+    return;
+  }
+  box.className = 'card bad';
+  showFoundMsg(p.status === 'notimage'
+    ? 'Base64 распознан, но внутри не изображение.'
+    : 'Ни скрытой картинки, ни Base64 изображения не найдено.');
+}
+$('imgIn').addEventListener('input', () => {
+  clearTimeout(imgInTimer);
+  imgInTimer = setTimeout(renderImgExtract, 100);
+});
+$('imgDownload').onclick = () => { if (foundBytes) downloadPng(foundBytes, foundMime, 'restored-image.png'); };
+
+/* ---- Блок В: конвертер без сжатия ---- */
+$('convPick').onclick = () => $('convFile').click();
+$('convFile').onchange = e => {
+  const f = e.target.files[0]; e.target.value = '';
+  if (!f) return;
+  if (!/^image\//.test(f.type || '')) return toast('Выберите файл изображения');
+  const reader = new FileReader();
+  reader.onload = () => {
+    const dataUrl = String(reader.result);
+    $('convEncOut').textContent = dataUrl;
+    $('convEncMeta').textContent = `${f.name} · ${mimeLabel(f.type)} · ${count(f.size,'байт','байта','байт')}`;
+    const im = new Image();
+    im.onload = () => { $('convEncMeta').textContent += ` · ${im.naturalWidth}×${im.naturalHeight} px`; };
+    im.src = dataUrl;
+  };
+  reader.onerror = () => toast('Не удалось прочитать файл');
+  reader.readAsDataURL(f);
+};
+let convTimer = 0, convGen = 0, convDecBytes = null, convDecMime = '', convDecUrl = '';
+async function showConvImage(bytes, mime) {
+  const gen = ++convGen;
+  let url = '';
+  try {
+    url = URL.createObjectURL(new Blob([bytes], { type: mime }));
+    const im = new Image();
+    await new Promise((res, rej) => { im.onload = res; im.onerror = rej; im.src = url; });
+    if (gen !== convGen) { URL.revokeObjectURL(url); return; }
+    convDecUrl = url; convDecBytes = bytes; convDecMime = mime;
+    $('convDecImg').src = url;
+    $('convDecFrame').hidden = false;
+    $('convDecMeta').textContent = `${mimeLabel(mime)} · ${count(bytes.length,'байт','байта','байт')} · ${im.naturalWidth}×${im.naturalHeight} px`;
+    $('convDownload').hidden = false;
+    $('convDownload').textContent = `Скачать (.${extOf(mime)})`;
+  } catch {
+    if (url) URL.revokeObjectURL(url);
+    if (gen === convGen) $('convDecMeta').textContent = 'Браузер не смог декодировать изображение';
+  }
+}
+function renderConvDecode() {
+  const raw = $('convIn').value;
+  ++convGen;
+  if (convDecUrl) { URL.revokeObjectURL(convDecUrl); convDecUrl = ''; }
+  convDecBytes = null; convDecMime = '';
+  $('convDecFrame').hidden = true; $('convDownload').hidden = true; $('convDecMeta').textContent = '';
+  $('convDecImg').removeAttribute('src');
+  if (!raw.trim()) return;
+  const p = parseImageBase64(raw);
+  if (p.status === 'ok') return showConvImage(p.bytes, p.mime);
+  $('convDecMeta').textContent = p.status === 'notimage'
+    ? 'Base64 распознан, но это не изображение'
+    : 'Не похоже на Base64 изображения';
+}
+$('convIn').addEventListener('input', () => {
+  clearTimeout(convTimer);
+  convTimer = setTimeout(renderConvDecode, 100);
+});
+$('convDownload').onclick = () => {
+  if (!convDecBytes) return;
+  saveBlob(new Blob([convDecBytes], { type: convDecMime }), 'image.' + extOf(convDecMime));
+  toast('Картинка сохранена');
+};
+updateImgLabels();
 </script>
 </body>
 </html>
