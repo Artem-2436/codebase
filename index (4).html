@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>XCORTEX CipherLab</title>
+<style>
+:root{--bg:#060913;--card:rgba(20,28,48,.55);--line:rgba(120,160,220,.16);--em:#2ef2b0;--tq:#22d3ee;--vi:#a78bfa;--tx:#e6edf7;--mut:#8b98b0;--red:#ff6b8a;--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,"Roboto Mono",monospace}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--tx);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;min-height:100vh;padding:16px}
+body::before{content:"";position:fixed;inset:0;z-index:-1;background:radial-gradient(600px 400px at 10% 0,rgba(46,242,176,.13),transparent),radial-gradient(700px 500px at 100% 20%,rgba(167,139,250,.15),transparent),linear-gradient(var(--line) 1px,transparent 1px) 0 0/100% 40px,linear-gradient(90deg,var(--line) 1px,transparent 1px) 0 0/40px 100%}
+.wrap{max-width:1040px;margin:0 auto}
+h1{font:700 clamp(20px,4vw,30px) var(--mono);letter-spacing:1px;background:linear-gradient(90deg,var(--em),var(--tq),var(--vi));-webkit-background-clip:text;background-clip:text;color:transparent}
+.sub{color:var(--mut);margin-bottom:16px}
+.tabs,.seg{display:flex;gap:6px;padding:5px;background:var(--card);border:1px solid var(--line);border-radius:14px;margin-bottom:14px}
+button{font:inherit;color:var(--tx);cursor:pointer;border:1px solid var(--line);background:rgba(255,255,255,.04);border-radius:10px;padding:9px 14px;transition:.2s}
+button:hover{border-color:var(--tq);box-shadow:0 0 14px rgba(34,211,238,.25)}
+button:focus-visible,textarea:focus,input:focus,select:focus{outline:2px solid var(--tq);outline-offset:1px}
+.tabs button,.seg button{flex:1;border-color:transparent;background:none}
+.tabs button.on,.seg button.on{background:linear-gradient(120deg,rgba(46,242,176,.22),rgba(167,139,250,.25));border-color:var(--em)}
+.primary{background:linear-gradient(120deg,#0f9f78,#6d4fd8);border:0;font-weight:600}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);margin-bottom:12px;min-width:0;animation:in .35s ease}
+@keyframes in{from{opacity:0;transform:translateY(8px)}}
+label{display:block;font-size:13px;color:var(--mut);margin:8px 0 4px}
+textarea,input[type=text],select{width:100%;background:rgba(3,6,14,.75);color:var(--tx);border:1px solid var(--line);border-radius:10px;padding:10px;font:16px var(--mono)}
+textarea{min-height:90px;resize:vertical}
+input[type=range]{width:100%;accent-color:var(--em)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr));gap:12px}
+.grid .card{margin:0}
+.head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px}
+.head b{color:var(--em);font-size:14px}
+.head button{padding:5px 10px;font-size:13px}
+.out{font:13px/1.6 var(--mono);background:rgba(3,6,14,.75);border-radius:10px;padding:10px;min-height:46px;max-height:150px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere}
+.meta{font:12px var(--mono);color:var(--mut);margin-top:6px}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.secret{border-color:var(--em);box-shadow:0 0 24px rgba(46,242,176,.22)}
+.secret .out{font-size:17px;max-height:300px}
+.bad{border-color:var(--red)}
+.bad .out{color:var(--red)}
+[hidden]{display:none!important}
+#toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,120px);opacity:0;background:#0d1a2b;border:1px solid var(--em);border-radius:12px;padding:10px 18px;transition:.3s;pointer-events:none;width:max-content;max-width:90vw}
+#toast.show{transform:translate(-50%,0);opacity:1}
+@media(max-width:560px){body{padding:10px}.tabs button{font-size:13px;padding:8px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>XCORTEX CipherLab</h1>
+<p class="sub">Мультисистемный конвертер и стегано-шифратор · работает офлайн</p>
+<nav class="tabs" id="tabs">
+  <button class="on" data-v="t1">1. Системы счисления</button>
+  <button data-v="t2">2. Невидимая стеганография в тексте</button>
+</nav>
+
+<section id="t1">
+  <div class="seg" id="mode1"><button class="on" data-v="enc">Текст → Код</button><button data-v="dec">Код → Текст</button></div>
+  <div id="enc">
+    <div class="card">
+      <label for="src">Ваш текст</label>
+      <textarea id="src" placeholder="Любой текст: русский, English, 123, 🚀">Привет, XCORTEX! 🚀</textarea>
+      <label for="base">Своё основание: <b id="baseVal">36</b></label>
+      <input type="range" id="base" min="2" max="36" value="36">
+      <div class="meta" id="total"></div>
+    </div>
+    <div class="grid" id="cards"></div>
+  </div>
+  <div id="dec" hidden>
+    <div class="card">
+      <label for="fmt">Исходный формат</label>
+      <select id="fmt">
+        <option value="auto">Автоопределение (Binary / Hex / Base64)</option>
+        <option value="2">Двоичная (2)</option><option value="3">Троичная (3)</option><option value="8">Восьмеричная (8)</option>
+        <option value="10">Десятичная (10)</option><option value="12">Двенадцатеричная (12)</option><option value="16">Шестнадцатеричная (16)</option>
+        <option value="b32">Base32</option><option value="b64">Base64</option><option value="b58">Base58</option><option value="custom">Произвольное основание</option>
+      </select>
+      <div id="cbWrap" hidden><label for="cbase">Основание (2–36)</label><select id="cbase"></select></div>
+      <label for="code">Код</label>
+      <textarea id="code" placeholder="Вставьте код. Байты разделяйте пробелами"></textarea>
+    </div>
+    <div class="card" id="decBox">
+      <div class="head"><b>Расшифрованный текст</b><button data-copy="decOut">Копировать</button></div>
+      <div class="out" id="decOut"></div><div class="meta" id="decMeta"></div>
+    </div>
+  </div>
+</section>
+
+<section id="t2" hidden>
+  <div class="seg" id="mode2"><button class="on" data-v="hide">Спрятать секрет</button><button data-v="show">Извлечь секрет</button></div>
+  <div id="hide">
+    <div class="card">
+      <label for="cover">Текст-обложка (его увидят все)</label>
+      <textarea id="cover">Привет, с Новым годом!</textarea>
+      <label for="msg">Секретное сообщение</label>
+      <textarea id="msg" placeholder="Что спрятать внутри"></textarea>
+      <label for="pin1">PIN-ключ / пароль (необязательно)</label>
+      <input type="text" id="pin1" autocomplete="off">
+    </div>
+    <div class="card" id="resBox">
+      <div class="head"><b>Замаскированный текст</b></div>
+      <div class="out" id="res"></div><div class="meta" id="resMeta"></div>
+      <div class="row"><button class="primary" id="copyStego">Скопировать замаскированный текст</button><button id="toExtract">Проверить извлечение</button></div>
+    </div>
+  </div>
+  <div id="show" hidden>
+    <div class="card">
+      <label for="sus">Подозрительное сообщение из чата</label>
+      <textarea id="sus" placeholder="Вставьте сообщение целиком"></textarea>
+      <label for="pin2">PIN-ключ (если использовался)</label>
+      <input type="text" id="pin2" autocomplete="off">
+      <div class="row"><button id="demo">Вставить тестовый пример</button></div>
+    </div>
+    <div class="card" id="foundBox">
+      <div class="head"><b id="foundTitle">Результат</b><button data-copy="found">Копировать</button></div>
+      <div class="out" id="found"></div><div class="meta" id="foundMeta"></div>
+    </div>
+  </div>
+</section>
+</div>
+<div id="toast" role="status"></div>
+
+<script id="core">
+const enc = new TextEncoder(), dec = new TextDecoder('utf-8', {fatal:true});
+const DIG = '0123456789abcdefghijklmnopqrstuvwxyz';
+const B32 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+const B58 = '123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz';
+
+const width = b => { let w = 1, p = b; while (p < 256) { p *= b; w++; } return w; };
+const toBase = (bytes, b) => Array.from(bytes, x => {
+  const s = x.toString(b).toUpperCase();
+  return b === 10 ? s : s.padStart(width(b), '0');
+}).join(' ');
+
+function fromBase(str, b) {
+  let t = str.trim().split(/[\s,;]+/).filter(Boolean);
+  if (b === 16) t = t.map(x => x.replace(/^0x/i, ''));
+  const w = width(b);
+  if ((b === 2 || b === 16) && t.some(x => x.length > w)) {
+    t = t.flatMap(x => {
+      if (x.length % w) throw Error('Длина слитной записи должна быть кратна ' + w);
+      return x.match(new RegExp('.{' + w + '}', 'g'));
+    });
+  }
+  return Uint8Array.from(t, x => {
+    let n = 0;
+    for (const c of x.toLowerCase()) {
+      const d = DIG.indexOf(c);
+      if (d < 0 || d >= b) throw Error(`Символ «${c}» недопустим в системе с основанием ${b}`);
+      n = n * b + d;
+    }
+    if (n > 255) throw Error(`Значение «${x}» больше байта (255). Разделите байты пробелами`);
+    return n;
+  });
+}
+
+function b32enc(bytes) {
+  let bits = 0, val = 0, out = '';
+  for (const x of bytes) {
+    val = ((val << 8) | x) & 0xfff; bits += 8;
+    while (bits >= 5) { out += B32[(val >>> (bits - 5)) & 31]; bits -= 5; }
+  }
+  if (bits) out += B32[(val << (5 - bits)) & 31];
+  return out + '='.repeat((8 - out.length % 8) % 8);
+}
+function b32dec(str) {
+  const s = str.replace(/\s/g, '').toUpperCase().replace(/=+$/, '');
+  if ([1,3,6].includes(s.length % 8)) throw Error('Неверная длина Base32');
+  let bits = 0, val = 0; const out = [];
+  for (const c of s) {
+    const d = B32.indexOf(c);
+    if (d < 0) throw Error(`Символ «${c}» недопустим в Base32`);
+    val = ((val << 5) | d) & 0xfff; bits += 5;
+    if (bits >= 8) { out.push((val >>> (bits - 8)) & 255); bits -= 8; }
+  }
+  return Uint8Array.from(out);
+}
+function b64enc(bytes) {
+  let s = '';
+  for (const x of bytes) s += String.fromCharCode(x);
+  return btoa(s);
+}
+function b64dec(str) {
+  const s = str.replace(/\s/g, '').replace(/-/g, '+').replace(/_/g, '/').replace(/=+$/, '');
+  if (!/^[A-Za-z0-9+/]*$/.test(s) || s.length % 4 === 1) throw Error('Это не похоже на Base64');
+  return Uint8Array.from(atob(s), c => c.charCodeAt(0));
+}
+function b58enc(bytes) {
+  let n = 0n, out = '';
+  for (const x of bytes) n = n * 256n + BigInt(x);
+  while (n) { out = B58[Number(n % 58n)] + out; n /= 58n; }
+  for (const x of bytes) { if (x) break; out = '1' + out; }
+  return out;
+}
+function b58dec(str) {
+  const s = str.replace(/\s/g, ''); let n = 0n; const out = [];
+  for (const c of s) {
+    const d = B58.indexOf(c);
+    if (d < 0) throw Error(`Символ «${c}» недопустим в Base58`);
+    n = n * 58n + BigInt(d);
+  }
+  while (n) { out.unshift(Number(n % 256n)); n /= 256n; }
+  for (const c of s) { if (c !== '1') break; out.unshift(0); }
+  return Uint8Array.from(out);
+}
+function detect(s) {
+  if (/^[01\s]+$/.test(s)) return '2';
+  const t = s.trim().split(/[\s,;]+/).map(x => x.replace(/^0x/i, ''));
+  if (t.every(x => /^[0-9a-f]+$/i.test(x) && x.length % 2 === 0)) return '16';
+  return 'b64';
+}
+function decodeBytes(s, f) {
+  return f === 'b32' ? b32dec(s) : f === 'b64' ? b64dec(s) : f === 'b58' ? b58dec(s) : fromBase(s, +f);
+}
+function utf8(bytes) {
+  try { return dec.decode(bytes); }
+  catch { throw Error('Байты не образуют корректный UTF-8. Проверьте формат и целостность кода'); }
+}
+
+/* ---- стеганография ---- */
+const Z0 = '\u200B', Z1 = '\u200C', START = '\u200D', END = '\uFEFF';
+const BLOCK = /\u200D[\u200B\u200C]+\uFEFF/g;
+
+// 2 контрольных байта: чтобы отличать верный PIN от неверного и замечать повреждения
+function checksum(bytes) {
+  let h = 0x811c9dc5;
+  for (const x of bytes) h = Math.imul(h ^ x, 0x01000193);
+  return [(h >>> 8) & 255, h & 255];
+}
+function xor(bytes, pin) {
+  if (!pin) return bytes;
+  const k = enc.encode(pin.normalize('NFC'));
+  return bytes.map((x, i) => x ^ k[i % k.length]);
+}
+function hideSecret(cover, secret, pin) {
+  const data = enc.encode(secret);
+  const packed = xor(Uint8Array.from([...data, ...checksum(data)]), pin);
+  let bits = '';
+  for (const x of packed) bits += x.toString(2).padStart(8, '0');
+  const hidden = START + bits.replace(/0/g, Z0).replace(/1/g, Z1) + END;
+  const clean = cover.replace(BLOCK, '');
+  const m = clean.match(/^\s*\S+/);
+  const at = m ? m[0].length : clean.length;
+  return {text: clean.slice(0, at) + hidden + clean.slice(at), count: hidden.length};
+}
+function extractSecret(text, pin) {
+  // маркеры могли потеряться при пересылке, поэтому ищем и «голую» цепочку битов
+  const m = text.match(/\u200D([\u200B\u200C]+)\uFEFF/) || text.match(/([\u200B\u200C]{24,})/);
+  if (!m) return {status:'none'};
+  const seq = m[1];
+  if (seq.length % 8 || seq.length < 24) return {status:'broken'};
+  const raw = new Uint8Array(seq.length / 8);
+  for (let i = 0; i < raw.length; i++)
+    raw[i] = parseInt(seq.slice(i * 8, i * 8 + 8).replaceAll(Z0, '0').replaceAll(Z1, '1'), 2);
+  const full = xor(raw, pin), data = full.slice(0, -2), sum = checksum(data);
+  if (sum[0] !== full[full.length - 2] || sum[1] !== full[full.length - 1]) return {status:'pin'};
+  try { return {status:'ok', secret:dec.decode(data), count:m[0].length}; }
+  catch { return {status:'broken'}; }
+}
+</script>
+
+<script>
+const $ = id => document.getElementById(id);
+const plural = (n, a, b, c) => n % 10 === 1 && n % 100 !== 11 ? a : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? b : c;
+const count = (n, a, b, c) => `${n} ${plural(n, a, b, c)}`;
+const chars = s => count([...s].length, 'символ', 'символа', 'символов');
+
+let timer;
+function toast(msg) {
+  const t = $('toast'); t.textContent = msg; t.classList.add('show');
+  clearTimeout(timer); timer = setTimeout(() => t.classList.remove('show'), 1800);
+}
+async function copy(text) {
+  if (!text) return toast('Копировать пока нечего');
+  try { await navigator.clipboard.writeText(text); }
+  catch {
+    const a = document.createElement('textarea');
+    a.value = text; a.setAttribute('readonly', ''); a.style.cssText = 'position:fixed;opacity:0';
+    document.body.appendChild(a); a.select(); a.setSelectionRange(0, text.length);
+    const ok = document.execCommand('copy'); a.remove();
+    if (!ok) return toast('Не удалось скопировать');
+  }
+  toast('Скопировано в буфер!');
+}
+
+const FORMATS = [
+  ['f2','Двоичная · Binary (2)', b => toBase(b, 2)],
+  ['f3','Троичная · Ternary (3)', b => toBase(b, 3)],
+  ['f8','Восьмеричная · Octal (8)', b => toBase(b, 8)],
+  ['f10','Десятичная · Decimal (10)', b => toBase(b, 10)],
+  ['f12','Двенадцатеричная (12)', b => toBase(b, 12)],
+  ['f16','Шестнадцатеричная · Hex (16)', b => toBase(b, 16)],
+  ['f32','Base32', b32enc],
+  ['f64','Base64', b64enc],
+  ['f58','Base58 (Bitcoin)', b58enc],
+  ['fx','Произвольная', b => toBase(b, +$('base').value)]
+];
+$('cards').innerHTML = FORMATS.map(([id, name]) =>
+  `<div class="card"><div class="head"><b id="${id}n">${name}</b><button data-copy="${id}">Копировать</button></div><div class="out" id="${id}"></div><div class="meta" id="${id}m"></div></div>`).join('');
+for (let i = 2; i <= 36; i++) $('cbase').add(new Option(i, i, i === 36, i === 36));
+
+const LIMIT = 20000; // защита от зависания (Base58 квадратичен)
+function renderEncode() {
+  const text = $('src').value, bytes = enc.encode(text), b = $('base').value;
+  $('baseVal').textContent = b;
+  $('fxn').textContent = `Произвольная (${b})`;
+  $('total').textContent = `Исходный текст: ${chars(text)} · ${count(bytes.length,'байт','байта','байт')} UTF-8`;
+  for (const [id, , fn] of FORMATS) {
+    const long = bytes.length > LIMIT;
+    const out = long ? '' : fn(bytes);
+    $(id).textContent = out;
+    $(id + 'm').textContent = long ? `Слишком длинный текст: максимум ${LIMIT} байт` : `${count(bytes.length,'байт','байта','байт')} · ${chars(out)} кода`;
+  }
+}
+function renderDecode() {
+  const s = $('code').value; let f = $('fmt').value;
+  $('cbWrap').hidden = f !== 'custom';
+  $('decBox').className = 'card';
+  $('decOut').textContent = $('decMeta').textContent = '';
+  if (!s.trim()) return;
+  try {
+    if (s.length > LIMIT * 10) throw Error('Слишком длинный код');
+    const auto = f === 'auto';
+    if (auto) f = detect(s); else if (f === 'custom') f = $('cbase').value;
+    const bytes = decodeBytes(s, f), text = utf8(bytes);
+    $('decOut').textContent = text;
+    const label = {'2':'Binary','16':'Hex','b64':'Base64'}[f];
+    $('decMeta').textContent = (auto ? `Определено: ${label} · ` : '') + `${count(bytes.length,'байт','байта','байт')} · ${chars(text)}`;
+  } catch (e) {
+    $('decBox').className = 'card bad';
+    $('decOut').textContent = e.message;
+  }
+}
+
+let stego = '';
+function renderHide() {
+  const cover = $('cover').value, msg = $('msg').value;
+  stego = '';
+  $('resBox').className = 'card';
+  if (!cover.trim() || !msg) {
+    $('res').textContent = '';
+    $('resMeta').textContent = 'Заполните обложку и секрет';
+    return;
+  }
+  const r = hideSecret(cover, msg, $('pin1').value);
+  stego = r.text;
+  $('res').textContent = stego;
+  $('resBox').className = 'card secret';
+  $('resMeta').textContent = `Спрятано невидимых символов: ${r.count}` + ($('pin1').value ? ' · с PIN' : ' · без PIN') +
+    (stego.length > 4000 ? ' · длинно: мессенджер может разбить сообщение и повредить секрет' : '');
+}
+function renderExtract() {
+  const text = $('sus').value;
+  $('found').textContent = $('foundMeta').textContent = '';
+  $('foundTitle').textContent = 'Результат';
+  $('foundBox').className = 'card';
+  if (!text) return;
+  const r = extractSecret(text, $('pin2').value);
+  if (r.status === 'ok') {
+    $('foundBox').className = 'card secret';
+    $('foundTitle').textContent = '🔓 Обнаружено секретное послание';
+    $('found').textContent = r.secret;
+    $('foundMeta').textContent = `Невидимых символов: ${r.count}`;
+    return;
+  }
+  $('foundBox').className = 'card bad';
+  $('found').textContent = {
+    none:'Скрытых данных не найдено',
+    pin:'Скрытые данные есть, но прочитать их не удалось: нужен PIN, он неверный или сообщение повреждено',
+    broken:'Найдены невидимые символы, но сообщение повреждено или создано другой программой'
+  }[r.status];
+}
+
+function switcher(id, after) {
+  $(id).addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    for (const x of $(id).children) {
+      x.classList.toggle('on', x === b);
+      $(x.dataset.v).hidden = x !== b;
+    }
+    after && after();
+  });
+}
+switcher('tabs'); switcher('mode1'); switcher('mode2', () => renderExtract());
+
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-copy]');
+  if (b) copy($(b.dataset.copy).closest('.bad') ? '' : $(b.dataset.copy).textContent);
+});
+['src','base'].forEach(i => $(i).addEventListener('input', renderEncode));
+['code','fmt','cbase'].forEach(i => $(i).addEventListener('input', renderDecode));
+['cover','msg','pin1'].forEach(i => $(i).addEventListener('input', renderHide));
+['sus','pin2'].forEach(i => $(i).addEventListener('input', renderExtract));
+$('copyStego').onclick = () => copy(stego);
+$('toExtract').onclick = () => {
+  if (!stego) return toast('Сначала введите секрет');
+  $('sus').value = stego; $('pin2').value = $('pin1').value;
+  $('mode2').children[1].click();
+};
+$('demo').onclick = () => {
+  $('sus').value = hideSecret('Привет, с Новым годом!', 'Встречаемся в 19:00 у ёлки 🎄 Password: XCORTEX', '').text;
+  $('pin2').value = '';
+  renderExtract();
+};
+renderEncode(); renderHide();
+</script>
+</body>
+</html>
